@@ -5524,7 +5524,7 @@ HMENU createMenuFromConfig(const SimpleJsonValue& menuConfig, NSStatusItem* stat
             }
 
             // Append the menu item
-            AppendMenuA(menu, flags, menuId, displayLabel.c_str());
+            AppendMenuW(menu, flags, menuId, StringToWString(displayLabel).c_str());
 
             if (checked) {
                 CheckMenuItem(menu, menuId, MF_BYCOMMAND | MF_CHECKED);
@@ -5535,7 +5535,7 @@ HMENU createMenuFromConfig(const SimpleJsonValue& menuConfig, NSStatusItem* stat
             if (submenuIt != itemData.end() && submenuIt->second.type == SimpleJsonValue::ARRAY) {
                 HMENU submenu = createMenuFromConfig(submenuIt->second, statusItem);
                 if (submenu) {
-                    ModifyMenuA(menu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)submenu, displayLabel.c_str());
+                    ModifyMenuW(menu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)submenu, StringToWString(displayLabel).c_str());
                 }
             }
         }
@@ -5796,7 +5796,7 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
                     }
 
                     // Append the menu item
-                    AppendMenuA(popupMenu, flags, menuId, displayLabel.c_str());
+                    AppendMenuW(popupMenu, flags, menuId, StringToWString(displayLabel).c_str());
 
                     if (subChecked) {
                         CheckMenuItem(popupMenu, menuId, MF_BYCOMMAND | MF_CHECKED);
@@ -5807,14 +5807,14 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
                     if (nestedSubmenuIt != subItemData.end() && nestedSubmenuIt->second.type == SimpleJsonValue::ARRAY) {
                         HMENU nestedSubmenu = createMenuFromConfig(nestedSubmenuIt->second, reinterpret_cast<NSStatusItem*>(target));
                         if (nestedSubmenu) {
-                            ModifyMenuA(popupMenu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)nestedSubmenu, subLabel.c_str());
+                            ModifyMenuW(popupMenu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)nestedSubmenu, StringToWString(subLabel).c_str());
                         }
                     }
                 }
             }
             
             // Add the popup menu to the menu bar
-            AppendMenuA(menuBar, MF_POPUP, (UINT_PTR)popupMenu, label.c_str());
+            AppendMenuW(menuBar, MF_POPUP, (UINT_PTR)popupMenu, StringToWString(label).c_str());
         } else {
             // Top-level item without submenu
             UINT menuId = g_nextMenuId++;
@@ -5827,7 +5827,7 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
             UINT flags = MF_STRING;
             if (!getBool("enabled", true)) flags |= MF_GRAYED;
             
-            AppendMenuA(menuBar, flags, menuId, label.c_str());
+            AppendMenuW(menuBar, flags, menuId, StringToWString(label).c_str());
         }
     }
     
