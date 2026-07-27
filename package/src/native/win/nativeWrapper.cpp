@@ -6746,9 +6746,25 @@ static std::shared_ptr<WebView2View> createWebView2View(uint32_t webviewId,
             // Create user data folder path based on partition
             // Build path with identifier/channel structure (consistent with CLI and updater)
             std::wstring userDataFolder;
-            char* localAppData = getenv("LOCALAPPDATA");
-            if (localAppData) {
-                std::string userDataPath = buildAppDataPath(localAppData, g_electrobunIdentifier, g_electrobunChannel, "WebView2", '\\');
+            // getenv() returns LOCALAPPDATA in the ANSI code page (CP_ACP). For a
+            // non-ASCII profile path (e.g. a Korean Windows username) those bytes are
+            // then wrongly decoded as UTF-8 in the CP_UTF8 conversion below, corrupting
+            // the path so WebView2 cannot create its data directory. Read the value as
+            // UTF-16 and re-encode as genuine UTF-8 so the CP_UTF8 conversion is correct.
+            std::string localAppDataUtf8;
+            DWORD wLen = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+            if (wLen > 0) {
+                std::wstring wLocalAppData(wLen, L'\0');
+                DWORD written = GetEnvironmentVariableW(L"LOCALAPPDATA", &wLocalAppData[0], wLen);
+                wLocalAppData.resize(written);
+                int u8size = WideCharToMultiByte(CP_UTF8, 0, wLocalAppData.c_str(), -1, nullptr, 0, nullptr, nullptr);
+                if (u8size > 0) {
+                    localAppDataUtf8.resize(u8size - 1);
+                    WideCharToMultiByte(CP_UTF8, 0, wLocalAppData.c_str(), -1, &localAppDataUtf8[0], u8size, nullptr, nullptr);
+                }
+            }
+            if (!localAppDataUtf8.empty()) {
+                std::string userDataPath = buildAppDataPath(localAppDataUtf8.c_str(), g_electrobunIdentifier, g_electrobunChannel, "WebView2", '\\');
 
                 // Handle partition-specific storage
                 if (!partitionStr.empty()) {
